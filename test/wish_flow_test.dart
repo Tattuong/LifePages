@@ -1,0 +1,122 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lifepages/core/services/hive_service.dart';
+import 'package:lifepages/core/services/storage_service.dart';
+import 'package:lifepages/models/app_theme_preset.dart';
+import 'package:lifepages/models/wish.dart';
+import 'package:lifepages/providers/shop_provider.dart';
+import 'package:lifepages/providers/wish_provider.dart';
+import 'package:lifepages/screens/home_screen.dart';
+import 'package:provider/provider.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late Directory dir;
+
+  setUpAll(() async {
+    dir = await Directory.systemTemp.createTemp('lp_wishes');
+    await HiveService.init(path: dir.path, suffix: '_wish');
+    await StorageService.instance.init();
+  });
+
+  setUp(() async {
+    await HiveService.kv.clear();
+  });
+
+  test('a wish moves from someday to this month and becomes a memory', () async {
+    final shop = ShopProvider();
+    await shop.init(remote: false);
+    final wishes = WishProvider(shop);
+    await wishes.init();
+    expect(wishes.wishes, isEmpty);
+
+    expect(await wishes.add(title: 'Learn pottery', firstStep: 'Find a local pottery class'), isTrue);
+    final pottery = wishes.wishes.single.id;
+    await wishes.addStep(pottery, 'Book a session');
+    await wishes.addStep(pottery, 'Complete my first piece');
+    expect(wishes.find(pottery)!.lane, WishLane.someday);
+
+    expect(await wishes.add(title: 'See the sunrise'), isTrue);
+    final sunrise = wishes.wishes.first.id;
+    await wishes.setLane(sunrise, WishLane.month);
+    expect(wishes.find(sunrise)!.lane, WishLane.month);
+
+    await wishes.toggleStep(pottery, 2);
+    expect(wishes.find(pottery)!.steps[2].done, isTrue);
+
+    await wishes.complete(pottery, 'My first piece.');
+    final done = wishes.find(pottery)!;
+    expect(done.lane, WishLane.done);
+    expect(done.reflection, 'My first piece.');
+    expect(done.completedAt, isNotNull);
+
+    await wishes.complete(pottery, 'again');
+    expect(wishes.find(pottery)!.reflection, 'My first piece.');
+  });
+
+  testWidgets('board shows this month and someday wishes', (tester) async {
+    late ShopProvider shop;
+    late WishProvider wishes;
+    await tester.runAsync(() async {
+      shop = ShopProvider();
+      await shop.init(remote: false);
+      wishes = WishProvider(shop);
+      await wishes.init();
+      await wishes.add(
+        title: 'Learn pottery',
+        subtitle: 'Feel the joy of creating something with my hands.',
+        why: 'A chance to be present.',
+        firstStep: 'Find a local pottery class',
+      );
+      wishes.wishes.single.tagline = 'Slow down. Create. Be present.';
+      await wishes.setWhy(wishes.wishes.single.id, 'A chance to be present.');
+    });
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: shop),
+          ChangeNotifierProvider.value(value: wishes),
+        ],
+        child: MaterialApp(
+          theme: AppThemePresets.defaultPreset.lightTheme(),
+          home: const HomeScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('My Wishes'), findsWidgets);
+    expect(find.text('Learn pottery'), findsOneWidget);
+    expect(find.text('See the sunrise'), findsNothing);
+
+    await tester.tap(find.text('Learn pottery'));
+    await tester.pumpAndSettle();
+    expect(find.text('Why it matters'), findsOneWidget);
+    expect(find.text('Slow down. Create. Be present.'), findsOneWidget);
+    expect(find.text('Find a local pottery class'), findsOneWidget);
+    expect(find.text('Target month'), findsOneWidget);
+    expect(find.text('October'), findsOneWidget);
+    expect(find.text('Add progress photo'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('plan-more')));
+    await tester.pumpAndSettle();
+    expect(find.text('Mark complete'), findsOneWidget);
+  });
+
+  test('weekly look-back clears after it is marked', () async {
+    final shop = ShopProvider();
+    await shop.init(remote: false);
+    final wishes = WishProvider(shop);
+    await wishes.init();
+    await wishes.setReviewWeekday(DateTime.now().weekday);
+    expect(wishes.reviewDue, isTrue);
+    await wishes.markReviewed();
+    expect(wishes.reviewDue, isFalse);
+  });
+}

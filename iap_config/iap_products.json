@@ -1,0 +1,19 @@
+{
+  "app": "LifePages",
+  "package": "com.LifePagesMNG.LifePages",
+  "remoteConfig": "https://api2.blwsmartware.net/N291.json",
+  "products": [
+    { "productId": "lp_pack_1", "type": "consumable", "stars": 50, "name": "LifePages Coin Pack 1" },
+    { "productId": "lp_pack_2", "type": "consumable", "stars": 100, "name": "LifePages Coin Pack 2" },
+    { "productId": "lp_pack_3", "type": "consumable", "stars": 200, "name": "LifePages Coin Pack 3" },
+    { "productId": "lp_pack_4", "type": "consumable", "stars": 350, "name": "LifePages Coin Pack 4" },
+    { "productId": "lp_pack_5", "type": "consumable", "stars": 500, "name": "LifePages Coin Pack 5" },
+    { "productId": "lp_pack_6", "type": "consumable", "stars": 750, "name": "LifePages Coin Pack 6" },
+    { "productId": "lp_pack_7", "type": "consumable", "stars": 1000, "name": "LifePages Coin Pack 7" },
+    { "productId": "lp_pack_8", "type": "consumable", "stars": 1500, "name": "LifePages Coin Pack 8" },
+    { "productId": "lp_pack_9", "type": "consumable", "stars": 2200, "name": "LifePages Coin Pack 9" },
+    { "productId": "lp_pack_10", "type": "consumable", "stars": 3000, "name": "LifePages Coin Pack 10" },
+    { "productId": "lp_remove_ads", "type": "non-consumable", "stars": 0, "name": "LifePages Remove Ads" },
+    { "productId": "lp_pro", "type": "non-consumable", "stars": 0, "name": "LifePages Pro" }
+  ]
+}
