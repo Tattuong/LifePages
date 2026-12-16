@@ -4,10 +4,8 @@ import '../core/constants/app_colors.dart';
 
 class AppTypography {
   static const String outfitFamily = 'Outfit';
-  static const String archivoFamily = 'Archivo';
 
   static const TextStyle _outfit = TextStyle(fontFamily: outfitFamily);
-  static const TextStyle _archivo = TextStyle(fontFamily: archivoFamily);
   static TextTheme? _lightTheme;
   static TextTheme? _darkTheme;
 
@@ -69,28 +67,5 @@ class AppTypography {
         fontWeight: FontWeight.w500,
         height: 1.4,
         color: color ?? (context != null ? _muted(context) : null),
-      );
-
-  static TextStyle clock({Color? color, double size = 56}) => _outfit.copyWith(
-        fontSize: size,
-        fontWeight: FontWeight.w800,
-        height: 1,
-        letterSpacing: -1.4,
-        color: color ?? AppColors.onPrimary,
-      );
-
-  static TextStyle archivo({
-    Color? color,
-    double size = 16,
-    FontWeight weight = FontWeight.w700,
-    double? height,
-    double? letterSpacing,
-  }) =>
-      _archivo.copyWith(
-        fontSize: size,
-        fontWeight: weight,
-        height: height,
-        letterSpacing: letterSpacing,
-        color: color,
       );
 }
