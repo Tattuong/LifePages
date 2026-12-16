@@ -10,7 +10,7 @@ typedef PurchaseSignal = void Function();
 
 class BillingService {
   InAppPurchase get _iap => InAppPurchase.instance;
-  StreamSubscription<List<PurchaseDetails>>? _subscription;
+  StreamSubscription<void>? _subscription;
 
   bool isAvailable = false;
   bool isInitialized = false;
@@ -37,7 +37,8 @@ class BillingService {
       }
 
       _subscription?.cancel();
-      _subscription = _iap.purchaseStream.listen(
+      // Serialize store batches while the receipt and local entitlement are persisted.
+      _subscription = _iap.purchaseStream.asyncMap<void>(
         (purchases) async {
           for (final purchase in purchases) {
             if (purchase.status == PurchaseStatus.pending) continue;
@@ -59,6 +60,8 @@ class BillingService {
             }
           }
         },
+      ).listen(
+        null,
         onError: (Object e) {
           lastError = e.toString();
           onError();

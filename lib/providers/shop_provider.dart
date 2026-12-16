@@ -9,10 +9,12 @@ import 'package:in_app_purchase/in_app_purchase.dart';
 import '../core/constants/iap_constants.dart';
 import '../core/services/billing_service.dart';
 import '../core/services/iap_config_service.dart';
+import '../core/services/hive_service.dart';
 import '../core/services/storage_service.dart';
 import '../models/app_theme_preset.dart';
 import '../models/shop_coin_event.dart';
 import '../models/shop_item.dart';
+import 'account_provider.dart';
 
 enum ShopPurchaseResult {
   success,
@@ -131,7 +133,9 @@ class ShopProvider extends ChangeNotifier with WidgetsBindingObserver {
       _activeBackgroundId == ShopCatalog.defaultBackgroundId &&
       _activeSkinId == ShopCatalog.defaultSkinId;
 
-  ShopProvider() {
+  final AccountProvider? account;
+
+  ShopProvider({this.account}) {
     WidgetsBinding.instance.addObserver(this);
   }
 
@@ -274,6 +278,33 @@ class ShopProvider extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
+  static const videoBonus = 5;
+  static const videoLimit = 3;
+  static const _videoKey = 'lp_daily_rewarded_ads';
+  String get _videoDay => _dateKey(DateTime.now().toUtc().add(const Duration(hours: 7)));
+
+  int get videosToday {
+    final state = HiveService.kv.get(_videoKey);
+    return state is Map && state['day'] == _videoDay ? state['count'] as int : 0;
+  }
+
+  Future<void> creditRewardedVideo() async {
+    final count = videosToday;
+    if (count >= videoLimit) return;
+    _coins += videoBonus;
+    try {
+      await HiveService.kv.putAll({
+        _videoKey: {'day': _videoDay, 'count': count + 1},
+        _coinsKey: _coins,
+      });
+    } catch (_) {
+      _coins -= videoBonus;
+      rethrow;
+    }
+    _emitCoinEarned(videoBonus, 'videoReward');
+    notifyListeners();
+  }
+
   Future<void> resetCoins() async {
     _coins = 0;
     _lastCoinEvent = null;
@@ -404,14 +435,24 @@ class ShopProvider extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> _handlePurchase(PurchaseDetails purchase) async {
     _purchaseWatch?.cancel();
     _purchaseWatch = null;
-    _purchaseAttemptActive = false;
     final purchaseId = purchase.purchaseID ?? '${purchase.productID}_${purchase.transactionDate}';
     if (_processedPurchaseIds.contains(purchaseId)) {
-      _isPurchasing = false;
-      notifyListeners();
+      _clearPurchaseUi();
       return;
     }
 
+    final transaction = purchase.purchaseID;
+    if (account != null && transaction != null && transaction.isNotEmpty &&
+        IapConstants.allProductIds.contains(purchase.productID)) {
+      await account!.enqueuePurchase(
+        productId: purchase.productID,
+        transactionId: transaction,
+        receipt: purchase.verificationData.serverVerificationData,
+        platform: Platform.isIOS ? 'IOS' : 'ANDROID',
+      );
+    }
+
+    _purchaseAttemptActive = false;
     if (IapConstants.isRemoveAdsProduct(purchase.productID)) {
       _ownedItems.add('remove_ads');
       _enabledItems.add('remove_ads');

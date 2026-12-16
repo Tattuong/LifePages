@@ -12,6 +12,8 @@ import 'core/services/ad_service.dart';
 import 'core/services/hive_service.dart';
 import 'core/services/storage_service.dart';
 import 'models/app_theme_preset.dart';
+import 'models/wish.dart';
+import 'providers/account_provider.dart';
 import 'providers/shop_provider.dart';
 import 'providers/theme_provider.dart';
 import 'providers/wish_provider.dart';
@@ -21,6 +23,7 @@ import 'screens/shop/shop_screen.dart';
 import 'screens/splash_screen.dart';
 import 'widgets/coin_reward_listener.dart';
 
+late final AccountProvider appAccountProvider;
 late final ThemeProvider appThemeProvider;
 late final ShopProvider appShopProvider;
 late final WishProvider appWishProvider;
@@ -37,14 +40,17 @@ Future<void> main() async {
   appThemeProvider = ThemeProvider();
   await appThemeProvider.init();
 
-  appShopProvider = ShopProvider();
+  appAccountProvider = AccountProvider();
+  appShopProvider = ShopProvider(account: appAccountProvider);
   await appShopProvider.init(remote: false);
 
-  appWishProvider = WishProvider(appShopProvider);
+  appWishProvider = WishProvider(appShopProvider, onCompleted: appAccountProvider.completedWish);
   await appWishProvider.init();
+  await appAccountProvider.init(completed: appWishProvider.lane(WishLane.done).length);
 
   runApp(const LifePagesApp());
   WidgetsBinding.instance.addPostFrameCallback((_) {
+    unawaited(appAccountProvider.sync());
     unawaited(appShopProvider.connectRemote());
     if (AdConstants.isConfigured) unawaited(AdService.init());
   });
@@ -57,6 +63,7 @@ class LifePagesApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
+        ChangeNotifierProvider.value(value: appAccountProvider),
         ChangeNotifierProvider.value(value: appThemeProvider),
         ChangeNotifierProvider.value(value: appShopProvider),
         ChangeNotifierProvider.value(value: appWishProvider),

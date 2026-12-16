@@ -13,13 +13,13 @@ class AdService {
       (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS);
 
   static Future<void> init() {
-    if (!AdConstants.isConfigured) return Future.value();
+    if (!AdConstants.isConfigured && AdConstants.rewardedId.isEmpty) return Future.value();
     _init ??= _doInit();
     return _init!;
   }
 
   static Future<void> _doInit() async {
-    if (!isSupported || !AdConstants.isConfigured) return;
+    if (!isSupported) return;
     try {
       await MobileAds.instance.initialize();
     } catch (e) {

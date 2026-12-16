@@ -82,6 +82,7 @@ const Map<String, String> appStringsEn = {
   'shopRefuel': 'Buy coins',
   'claimDaily': 'Daily',
   'dailyClaimed': 'Done',
+  'videoReward': '+{amount} coins for watching',
   'dailyRewardClaimed': '+{amount} daily coins',
   'spinNow': 'Lucky',
   'spinRewardEarned': '+{amount} lucky coins',
@@ -179,13 +180,14 @@ const Map<String, String> appStringsEn = {
   'resetLook': 'Reset look to default',
   'about': 'About',
   'aboutBody':
-      'LifePages turns things you want to do into pages you can keep. Write a wish, a reason, and a few small steps. Move it into this month, add a photo, and when it is done the card becomes a memory. Everything stays on this device.',
+      'LifePages turns things you want to do into pages you can keep. Write a wish, a reason, and a few small steps. Move it into this month, add a photo, and when it is done the card becomes a memory. Wish text and photos stay on this device.',
   'privacyPolicy': 'Privacy policy',
   'privacyPolicyTitle': 'Privacy Policy — LifePages',
   'privacyPolicyBody':
-      'LifePages stores wishes, photos you choose, coins, and shop unlocks on this device. We do not create an account.\n\n'
+      'LifePages stores wishes, photos you choose, coins, and shop unlocks on this device. You can use LifePages without an account. If you sign up, the Trip service receives your email, password and nickname. It records your level and best score when you save or finish a wish. Your nickname and score may appear on the public leaderboard.\n\n'
       'Photos you pick are copied into the app folder so a memory card still opens later. Exporting a card uses the share sheet on this phone.\n\n'
-      'Google Play Billing handles coin packs, Remove ads, and LifePages Pro. A remote config file is fetched only to read a disable flag for billing popups. Wish text and photos are not uploaded.\n\n'
+      'The app store handles billing. LifePages checks a remote setting for billing availability. When you sign in, LifePages sends your product and transaction IDs, platform and store receipts to Trip for purchase history, including purchases waiting on this device. Signing out clears the session and keeps local progress. Wish text and photos are not uploaded.\n\n'
+      'Daily Stars records check-in dates, a daily focus category, invitation links between accounts and Star rewards on Trip. Your wish text and photos stay private. Videos are optional. Google AdMob may process device and ad interaction data to deliver ads. Video rewards are shop coins stored on this device.\n\n'
       'The weekly look-back is a reminder inside the app. It is not a push notification.\n\n'
       'Contact the developer through the Play Store listing.',
 };

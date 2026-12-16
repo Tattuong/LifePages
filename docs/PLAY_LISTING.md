@@ -17,7 +17,7 @@ Come back each week to update the next step or add a photo. The look-back remind
 
 Themes and card styles unlock with coins you earn by finishing a wish, or buy in 10 coin packs. Remove ads and LifePages Pro are one-time unlocks. Pro keeps a longer list of wishes.
 
-No account. Wishes and photos stay on this device.
+Sign in to save your progress and record purchases, or keep using LifePages as a guest. Daily Stars tracks check-ins, daily focus choices and friend referrals. Wishes and photos stay on this device.
 
 Remote config: https://api2.blwsmartware.net/N291.json — if disable=1, Play purchase sheets stay hidden. The shop still spends coins.
 

@@ -6,6 +6,7 @@ import 'package:lifepages/core/services/hive_service.dart';
 import 'package:lifepages/core/services/storage_service.dart';
 import 'package:lifepages/models/app_theme_preset.dart';
 import 'package:lifepages/models/wish.dart';
+import 'package:lifepages/providers/account_provider.dart';
 import 'package:lifepages/providers/shop_provider.dart';
 import 'package:lifepages/providers/wish_provider.dart';
 import 'package:lifepages/screens/home_screen.dart';
@@ -28,7 +29,8 @@ void main() {
   test('a wish moves from someday to this month and becomes a memory', () async {
     final shop = ShopProvider();
     await shop.init(remote: false);
-    final wishes = WishProvider(shop);
+    var completions = 0;
+    final wishes = WishProvider(shop, onCompleted: () async { completions++; });
     await wishes.init();
     expect(wishes.wishes, isEmpty);
 
@@ -53,7 +55,44 @@ void main() {
     expect(done.completedAt, isNotNull);
 
     await wishes.complete(pottery, 'again');
+    expect(completions, 1);
     expect(wishes.find(pottery)!.reflection, 'My first piece.');
+  });
+
+  testWidgets('More opens referral codes for guests before sign-in', (tester) async {
+    final shop = ShopProvider();
+    final wishes = WishProvider(shop);
+    addTearDown(shop.dispose);
+    addTearDown(wishes.dispose);
+    await tester.runAsync(() async {
+      await shop.init(remote: false);
+      await wishes.init();
+    });
+    tester.view.physicalSize = const Size(360, 740);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(MultiProvider(
+      providers: [
+        ChangeNotifierProvider.value(value: shop),
+        ChangeNotifierProvider.value(value: wishes),
+        ChangeNotifierProvider(create: (_) => AccountProvider()),
+      ],
+      child: MaterialApp(
+        theme: AppThemePresets.defaultPreset.lightTheme(),
+        home: const HomeScreen(),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.more_horiz_rounded).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Referral code'));
+    await tester.pumpAndSettle();
+    expect(find.text('Referral code'), findsOneWidget);
+    expect(find.textContaining('Sign in to see your code'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Sign in'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('board shows this month and someday wishes', (tester) async {
@@ -83,6 +122,7 @@ void main() {
         providers: [
           ChangeNotifierProvider.value(value: shop),
           ChangeNotifierProvider.value(value: wishes),
+          ChangeNotifierProvider(create: (_) => AccountProvider()),
         ],
         child: MaterialApp(
           theme: AppThemePresets.defaultPreset.lightTheme(),

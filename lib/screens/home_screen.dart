@@ -6,6 +6,7 @@ import '../core/constants/app_strings.dart';
 import '../core/navigation/app_navigator.dart';
 import '../models/wish.dart';
 import '../providers/wish_provider.dart';
+import '../widgets/account_sheet.dart';
 import '../widgets/ad_banner_slot.dart';
 import '../widgets/app_scaffold.dart';
 import '../widgets/app_toast.dart';
@@ -13,6 +14,7 @@ import '../widgets/app_ui.dart';
 import '../widgets/coin_balance_chip.dart';
 import '../widgets/life_nav.dart';
 import '../widgets/wish_widgets.dart';
+import 'daily_stars_screen.dart';
 import 'plan_screen.dart';
 import 'memory_screen.dart';
 
@@ -117,6 +119,8 @@ class _HomeTab extends StatelessWidget {
         Text(AppStrings.t(context, 'homeHello'), style: AppTypography.title(size: 26, context: context)),
         const SizedBox(height: 6),
         Text(AppStrings.t(context, 'homeHint'), style: AppTypography.body(context: context)),
+        const SizedBox(height: 12),
+        const DailyStarsLink(),
         if (wishes.reviewDue) ...[
           const SizedBox(height: 16),
           Material(
@@ -197,7 +201,17 @@ class _BoardTab extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(AppStrings.t(context, 'myWishes'), style: AppTypography.title(size: 32, context: context).copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.4)),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(AppStrings.t(context, 'myWishes'), style: AppTypography.title(size: 32, context: context).copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.4)),
+                  ),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.32),
+                    child: const AccountButton(),
+                  ),
+                ],
+              ),
               const SizedBox(height: 2),
               Text(
                 AppStrings.t(context, 'myWishesHint'),
@@ -318,8 +332,22 @@ class _MoreTab extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
       children: [
-        Text(AppStrings.t(context, 'tabMore'), style: AppTypography.title(size: 28, context: context)),
+        Row(
+          children: [
+            Expanded(child: Text(AppStrings.t(context, 'tabMore'), style: AppTypography.title(size: 28, context: context))),
+            const Flexible(child: AccountButton()),
+          ],
+        ),
         const SizedBox(height: 12),
+        const DailyStarsLink(),
+        ListTile(
+          leading: const Icon(Icons.confirmation_number_outlined),
+          title: Text('Referral code', style: AppTypography.title(size: 17, context: context)),
+          subtitle: const Text('Enter a friend’s code or share yours.'),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DailyStarsScreen())),
+        ),
+        const SizedBox(height: 20),
         Text(AppStrings.t(context, 'reviewDay'), style: AppTypography.title(size: 16, context: context)),
         const SizedBox(height: 8),
         Wrap(

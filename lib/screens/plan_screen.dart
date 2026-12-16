@@ -10,6 +10,7 @@ import '../core/constants/app_strings.dart';
 import '../core/navigation/app_navigator.dart';
 import '../models/wish.dart';
 import '../providers/wish_provider.dart';
+import '../widgets/account_sheet.dart';
 import '../widgets/ad_banner_slot.dart';
 import '../widgets/app_scaffold.dart';
 import '../widgets/app_toast.dart';
@@ -48,6 +49,11 @@ class PlanScreen extends StatelessWidget {
                     label: Text(AppStrings.t(context, 'back'), style: AppTypography.body(size: 16, color: const Color(0xFF2A332C))),
                   ),
                   const Spacer(),
+                  IconButton(
+                    tooltip: 'Save progress',
+                    onPressed: () => saveLifeProgress(context),
+                    icon: const Icon(Icons.cloud_upload_outlined),
+                  ),
                   IconButton(
                     onPressed: () => context.read<WishProvider>().toggleFavorite(wish.id),
                     icon: Icon(

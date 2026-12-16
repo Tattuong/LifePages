@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -20,7 +21,9 @@ class WishProvider extends ChangeNotifier {
   int reviewWeekday = DateTime.sunday;
   String? lastReviewDate;
 
-  WishProvider(this.shop);
+  final Future<void> Function()? onCompleted;
+
+  WishProvider(this.shop, {this.onCompleted});
 
   List<Wish> lane(WishLane lane) => [for (final wish in wishes) if (wish.lane == lane) wish];
 
@@ -158,6 +161,7 @@ class WishProvider extends ChangeNotifier {
     wish.completedAt = DateTime.now();
     await _save();
     notifyListeners();
+    unawaited(onCompleted?.call());
     await shop.rewardForTestComplete();
   }
 
