@@ -10,7 +10,19 @@ import 'package:lifepages/providers/account_provider.dart';
 import 'package:lifepages/providers/shop_provider.dart';
 import 'package:lifepages/providers/wish_provider.dart';
 import 'package:lifepages/screens/home_screen.dart';
+import 'package:lifepages/widgets/more_header.dart';
 import 'package:provider/provider.dart';
+
+class _Member extends AccountProvider {
+  _Member(this.name);
+  final String name;
+  @override
+  bool get signedIn => true;
+  @override
+  String get nickname => name;
+  @override
+  String get email => 'member@example.test';
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -57,6 +69,33 @@ void main() {
     await wishes.complete(pottery, 'again');
     expect(completions, 1);
     expect(wishes.find(pottery)!.reflection, 'My first piece.');
+  });
+
+  testWidgets('More keeps the account at the right and opens the profile', (tester) async {
+    tester.view.physicalSize = const Size(320, 720);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    for (final name in ['123', 'A very long profile name for a small phone']) {
+      final member = _Member(name);
+      addTearDown(member.dispose);
+      await tester.pumpWidget(ChangeNotifierProvider<AccountProvider>.value(
+        value: member,
+        child: MaterialApp(
+          theme: AppThemePresets.defaultPreset.lightTheme(),
+          home: const Scaffold(body: Padding(padding: EdgeInsets.all(20), child: MoreHeader())),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(find.byIcon(Icons.expand_more_rounded)).right, greaterThan(280));
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.text(name));
+      await tester.pumpAndSettle();
+      expect(find.text('Sign out'), findsOneWidget);
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+    }
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('More opens referral codes for guests before sign-in', (tester) async {

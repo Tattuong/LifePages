@@ -85,11 +85,21 @@ void main() {
         focus = 'STEP';
       }
       return ok({
-        'stars': (checked ? 10 : 0) + (focus == null ? 0 : 20),
-        'today': '2026-12-16',
+        'stars':
+            (checked ? 10 : 0) + (focus == null ? 0 : 20) + (invited ? 20 : 0),
+        'today': DateTime.now()
+            .toUtc()
+            .add(const Duration(hours: 7))
+            .toIso8601String()
+            .substring(0, 10),
         'checkIns': checked ? 1 : 0,
         'focus': focus,
         'hasInviter': invited,
+        'canEnterCode': !invited,
+        'inviteExpiresAt': invited
+            ? null
+            : DateTime.now().add(const Duration(hours: 20)).toIso8601String(),
+        'inviteCompletionStars': invited ? 30 : 0,
         'code': 'BD02345678',
         'checkedIn': checked,
         'referrals': 0,
@@ -97,6 +107,10 @@ void main() {
           'checkIn': 10,
           'focus': 20,
           'referral': 100,
+          'splitReferral': true,
+          'referralStart': 20,
+          'welcomeStars': 20,
+          'completionStars': 30,
           'qualifyingDays': 3
         },
         'history': [
@@ -135,6 +149,11 @@ void main() {
     expect(find.text('BD02345678'), findsOneWidget);
     expect(find.byTooltip('Share code'), findsNothing);
     expect(find.byTooltip('Copy code'), findsNothing);
+    expect(find.textContaining('within 24 hours'), findsOneWidget);
+    await tester.tap(find.text('Check in'));
+    await tester.pumpAndSettle();
+    expect(find.text('10 Stars'), findsOneWidget);
+    expect(find.textContaining('Earn 20 Stars when a friend'), findsOneWidget);
     await tester.tap(find.text('Enter a friend’s code'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'a123456789');
@@ -142,9 +161,8 @@ void main() {
     await tester.tap(find.text('Apply'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Invitation accepted  ·'), findsOneWidget);
-    await tester.tap(find.text('Check in'));
-    await tester.pumpAndSettle();
-    expect(find.text('10 Stars'), findsOneWidget);
+    expect(find.textContaining('Earn 30 more Stars'), findsOneWidget);
+    expect(find.text('30 Stars'), findsOneWidget);
     expect(find.text('Enter a friend’s code'), findsNothing);
     expect(find.byTooltip('Share code'), findsOneWidget);
     expect(find.byTooltip('Copy code'), findsOneWidget);
@@ -155,10 +173,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.pump(const Duration(seconds: 4));
     await tester.pumpAndSettle();
-    expect(find.text('30 Stars'), findsOneWidget);
+    expect(find.text('50 Stars'), findsOneWidget);
     expect(find.text('Check in'), findsNothing);
     expect(find.text('Choose'), findsNothing);
-    expect(requests, ['rewards', 'rewards', 'invite', 'check-in', 'focus']);
+    expect(requests, ['rewards', 'rewards', 'check-in', 'invite', 'focus']);
     await tester.pumpWidget(const SizedBox());
   });
 }

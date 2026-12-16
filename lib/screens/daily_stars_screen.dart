@@ -26,26 +26,51 @@ const _focusOptions = {
 };
 
 class DailyStarsLink extends StatelessWidget {
-  const DailyStarsLink({super.key});
+  const DailyStarsLink({super.key, this.showReferral = false});
+  final bool showReferral;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    void openStars() => Navigator.push(
+        context, MaterialPageRoute(builder: (_) => const DailyStarsScreen()));
+    final task = ListTile(
+      leading: const CircleAvatar(
+          backgroundColor: Color(0xFF394E41),
+          child: Icon(Icons.star_rounded, color: _gold)),
+      title: Text('Daily Stars',
+          style: AppTypography.title(size: 17, context: context)),
+      subtitle: Text(showReferral
+          ? 'Check in and set today’s focus.'
+          : 'Check in, set a focus or use a referral code.'),
+      trailing: const Icon(Icons.chevron_right_rounded),
+      onTap: openStars,
+    );
     return Material(
-      color: Color.lerp(colors.surface, colors.primary, .07),
-      borderRadius: BorderRadius.circular(18),
-      child: ListTile(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        leading: const CircleAvatar(
-            backgroundColor: Color(0xFF394E41),
-            child: Icon(Icons.star_rounded, color: _gold)),
-        title: Text('Daily Stars',
-            style: AppTypography.title(size: 17, context: context)),
-        subtitle: const Text('Check in, set a focus or use a referral code.'),
-        trailing: const Icon(Icons.chevron_right_rounded),
-        onTap: () => Navigator.push(context,
-            MaterialPageRoute(builder: (_) => const DailyStarsScreen())),
-      ),
+      color: Color.lerp(colors.surface, colors.primary, .05),
+      borderRadius: BorderRadius.circular(20),
+      clipBehavior: Clip.antiAlias,
+      child: !showReferral
+          ? task
+          : Column(children: [
+              task,
+              Divider(
+                  indent: 72,
+                  endIndent: 18,
+                  height: 1,
+                  color: colors.primary.withValues(alpha: .16)),
+              ListTile(
+                leading: const CircleAvatar(
+                    backgroundColor: Color(0xFFF6DFC6),
+                    child: Icon(Icons.confirmation_number_outlined,
+                        color: Color(0xFF8C5325))),
+                title: Text('Referral code',
+                    style: AppTypography.title(size: 17, context: context)),
+                subtitle: const Text('Enter a friend’s code or share yours.'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: openStars,
+              ),
+            ]),
     );
   }
 }
@@ -110,16 +135,27 @@ class _StarPageState extends State<_StarPage> with WidgetsBindingObserver {
       final nextDay = DateTime.parse('${data.today}T00:00:00+07:00')
           .add(const Duration(days: 1));
       _reset?.cancel();
+      final now = DateTime.now();
+      final expiry = data.inviteExpiresAt;
+      final refreshAt = data.canEnterCode &&
+              expiry != null &&
+              expiry.isAfter(now) &&
+              expiry.isBefore(nextDay)
+          ? expiry
+          : nextDay;
       _reset = Timer(
           Duration(
-              seconds: nextDay
-                      .difference(DateTime.now())
+              seconds: refreshAt
+                      .difference(now)
                       .inSeconds
-                      .clamp(30, 86400) +
+                      .clamp(refreshAt == nextDay ? 30 : 0, 86400) +
                   1),
           () => _load());
       if (action == 'invite') {
-        AppToast.show(context, title: 'Invitation accepted');
+        AppToast.show(context,
+            title: data.welcomeStars > 0
+                ? 'Code accepted · +${data.welcomeStars} Stars'
+                : 'Invitation accepted');
       } else if (action != null && gain > 0) {
         AppToast.show(context, title: '+$gain Stars', icon: Icons.star_rounded);
       }
@@ -184,7 +220,7 @@ class _StarPageState extends State<_StarPage> with WidgetsBindingObserver {
     final data = _data;
     final colors = Theme.of(context).colorScheme;
     final text = AppTypography.body(context: context);
-    final canAccept = data != null && data.checkIns == 0 && !data.hasInviter;
+    final canAccept = data != null && data.canEnterCode;
     return RefreshIndicator(
       onRefresh: () => _load(),
       child: ListView(
@@ -235,8 +271,7 @@ class _StarPageState extends State<_StarPage> with WidgetsBindingObserver {
               style: AppTypography.title(size: 21, context: context)),
           const SizedBox(height: 8),
           if (!widget.signedIn) ...[
-            Text(
-                'Sign in to see your code or enter a friend’s code before your first check-in.',
+            Text('Sign in to see your code or use a friend’s referral code.',
                 style: text),
             const SizedBox(height: 12),
             FilledButton(
@@ -256,7 +291,18 @@ class _StarPageState extends State<_StarPage> with WidgetsBindingObserver {
                   icon: const Icon(Icons.confirmation_number_outlined),
                   label: const Text('Enter a friend’s code')),
               const SizedBox(height: 4),
-              Text('Enter it once, before your first check-in.', style: text),
+              if (data.splitReferral) ...[
+                Text(
+                    'Get ${data.welcomeStars} Stars now and ${data.completionStars} more after ${data.qualifyingDays} check-in days.',
+                    style: text),
+                const SizedBox(height: 4),
+                Text(
+                    data.inviteExpiresAt == null
+                        ? 'Use one code within 24 hours of signing up.'
+                        : 'Use one code within 24 hours of signing up. Ends ${MaterialLocalizations.of(context).formatShortMonthDay(data.inviteExpiresAt!)} at ${TimeOfDay.fromDateTime(data.inviteExpiresAt!).format(context)}.',
+                    style: AppTypography.body(context: context, size: 13)),
+              ] else
+                Text('Enter it once, before your first check-in.', style: text),
               const SizedBox(height: 12),
             ],
             if (data.hasInviter) ...[
@@ -265,11 +311,26 @@ class _StarPageState extends State<_StarPage> with WidgetsBindingObserver {
                       ? 'Invitation accepted  ·  ${data.checkIns} of ${data.qualifyingDays} days'
                       : 'Referral completed',
                   style: text),
+              if (data.inviteCompletionStars > 0 &&
+                  data.checkIns < data.qualifyingDays) ...[
+                const SizedBox(height: 6),
+                LinearProgressIndicator(
+                  value: data.checkIns / data.qualifyingDays,
+                  semanticsLabel: 'Referral check-ins',
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                    'Earn ${data.inviteCompletionStars} more Stars on check-in day ${data.qualifyingDays}.',
+                    style: text),
+              ],
               const SizedBox(height: 10),
             ],
-            if (!data.hasInviter && data.checkIns > 0) ...[
+            if (!data.hasInviter && !canAccept) ...[
               Text(
-                  'You can only enter a friend’s code before your first check-in.',
+                  data.splitReferral
+                      ? 'Your 24-hour window to enter a friend’s code has ended.'
+                      : 'You can only enter a friend’s code before your first check-in.',
                   style: text),
               const SizedBox(height: 10),
             ],
@@ -314,7 +375,9 @@ class _StarPageState extends State<_StarPage> with WidgetsBindingObserver {
                                   final box =
                                       ctx.findRenderObject()! as RenderBox;
                                   Share.share(
-                                      'Join me on LifePages! Enter ${data.code} in More → Referral code before your first check-in.',
+                                      data.splitReferral
+                                          ? 'Join me on LifePages! Enter ${data.code} in More → Referral code within 24 hours of signing up to get ${data.welcomeStars} Stars.'
+                                          : 'Join me on LifePages! Enter ${data.code} in More → Referral code before your first check-in.',
                                       sharePositionOrigin:
                                           box.localToGlobal(Offset.zero) &
                                               box.size);
@@ -325,7 +388,9 @@ class _StarPageState extends State<_StarPage> with WidgetsBindingObserver {
             Text(
                 data.checkIns == 0
                     ? 'Check in once to activate your code and share it.'
-                    : 'Earn ${data.referralBonus} Stars when a friend uses your code and checks in on ${data.qualifyingDays} different days.',
+                    : data.splitReferral && data.referralStart > 0
+                        ? 'Earn ${data.referralStart} Stars when a friend uses your code and ${data.referralBonus - data.referralStart} more when they check in on ${data.qualifyingDays} different days.'
+                        : 'Earn ${data.referralBonus} Stars when a friend uses your code and checks in on ${data.qualifyingDays} different days.',
                 style: text),
             const SizedBox(height: 20),
             Text('Today',
@@ -360,7 +425,10 @@ class _StarPageState extends State<_StarPage> with WidgetsBindingObserver {
                         title: Text(switch (row.kind) {
                           'CHECK_IN' => 'Daily check-in',
                           'FOCUS' => 'Daily focus',
-                          'REFERRAL' => 'Friend referral',
+                          'REFERRAL' => 'Friend completed check-ins',
+                          'REFERRAL_START' => 'Friend used your code',
+                          'INVITE_ACCEPTED' => 'Referral welcome bonus',
+                          'INVITE_COMPLETE' => 'Referral check-ins completed',
                           _ => 'Star adjustment'
                         }),
                         subtitle: Text(MaterialLocalizations.of(context)

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../core/constants/app_colors.dart';
@@ -13,6 +14,7 @@ import '../widgets/app_toast.dart';
 import '../widgets/app_ui.dart';
 import '../widgets/coin_balance_chip.dart';
 import '../widgets/life_nav.dart';
+import '../widgets/more_header.dart';
 import '../widgets/wish_widgets.dart';
 import 'daily_stars_screen.dart';
 import 'plan_screen.dart';
@@ -54,7 +56,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return FtrScaffold(
+    final scaffold = FtrScaffold(
       extendBody: false,
       body: SafeArea(
         bottom: false,
@@ -75,6 +77,12 @@ class _HomeScreenState extends State<HomeScreen> {
           LifeBottomNav(index: _tab, onTap: _selectTab),
         ],
       ),
+    );
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: Theme.of(context).brightness == Brightness.light
+          ? SystemUiOverlayStyle.dark
+          : SystemUiOverlayStyle.light,
+      child: scaffold,
     );
   }
 
@@ -332,21 +340,9 @@ class _MoreTab extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
       children: [
-        Row(
-          children: [
-            Expanded(child: Text(AppStrings.t(context, 'tabMore'), style: AppTypography.title(size: 28, context: context))),
-            const Flexible(child: AccountButton()),
-          ],
-        ),
-        const SizedBox(height: 12),
-        const DailyStarsLink(),
-        ListTile(
-          leading: const Icon(Icons.confirmation_number_outlined),
-          title: Text('Referral code', style: AppTypography.title(size: 17, context: context)),
-          subtitle: const Text('Enter a friend’s code or share yours.'),
-          trailing: const Icon(Icons.chevron_right_rounded),
-          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DailyStarsScreen())),
-        ),
+        const MoreHeader(),
+        const SizedBox(height: 18),
+        const DailyStarsLink(showReferral: true),
         const SizedBox(height: 20),
         Text(AppStrings.t(context, 'reviewDay'), style: AppTypography.title(size: 16, context: context)),
         const SizedBox(height: 8),

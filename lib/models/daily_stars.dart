@@ -10,6 +10,13 @@ class DailyStars {
   final int dailyBonus;
   final int focusBonus;
   final int referralBonus;
+  final bool splitReferral;
+  final bool canEnterCode;
+  final DateTime? inviteExpiresAt;
+  final int referralStart;
+  final int welcomeStars;
+  final int completionStars;
+  final int inviteCompletionStars;
   final int qualifyingDays;
   final List<({String kind, int stars, DateTime time})> history;
 
@@ -25,6 +32,15 @@ class DailyStars {
         dailyBonus = data['rules']['checkIn'],
         focusBonus = data['rules']['focus'],
         referralBonus = data['rules']['referral'],
+        splitReferral = data['rules']['splitReferral'] ?? false,
+        canEnterCode = data['canEnterCode'] ??
+            (data['checkIns'] == 0 && data['hasInviter'] == false),
+        inviteExpiresAt =
+            DateTime.tryParse(data['inviteExpiresAt'] ?? '')?.toLocal(),
+        referralStart = data['rules']['referralStart'] ?? 0,
+        welcomeStars = data['rules']['welcomeStars'] ?? 0,
+        completionStars = data['rules']['completionStars'] ?? 0,
+        inviteCompletionStars = data['inviteCompletionStars'] ?? 0,
         qualifyingDays = data['rules']['qualifyingDays'],
         history = [
           for (final item in data['history'] as List)

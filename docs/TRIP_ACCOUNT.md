@@ -24,9 +24,11 @@ Nếu máy chủ trả `Game not found`, kiểm tra lại mã và môi trường
 
 ## Daily Stars
 
-Mở **More → Referral code** hoặc **Home → Daily Stars**. Sau khi đăng nhập và tải được dữ liệu, người dùng thấy mã cá nhân ngay. Nhập mã của bạn bè trước lần điểm danh đầu tiên. Sau khi điểm danh, mã cá nhân có thể được sao chép và chia sẻ. Triển khai API và migration theo `game-platform-api/docs/lifepages-rewards.md` trước khi phát hành ứng dụng. Trong Admin → Daily Stars, bật chương trình cho đúng mã GAME_CODE. Mặc định LifePages dùng com.LifePagesMNG.LifePages. Star và mã giới thiệu thuộc từng cặp tài khoản và app. Coin dùng trong Shop được lưu riêng trên thiết bị. Đánh giá Google Play là tùy chọn và không nhận thưởng.
+Mở **More → Referral code** hoặc **Home → Daily Stars**. Sau khi đăng nhập và tải được dữ liệu, người dùng thấy mã cá nhân ngay. Nhập mã một lần trong 24 giờ kể từ lúc tạo tài khoản, kể cả khi đã điểm danh. Điểm danh lần đầu để mở sao chép và chia sẻ mã cá nhân. Với quy tắc mặc định mới, khi B nhập mã A, cả hai nhận 20 Star ngay. Khi B đủ ba ngày điểm danh khác nhau, A nhận thêm 80 Star, B thêm 30 Star. Tính cả lần điểm danh trước khi nhập mã. Các lượt mời đã ghi nhận theo quy tắc cũ tiếp tục hưởng thưởng một đợt.
 
-[Ảnh màn hình mã giới thiệu trước lần điểm danh đầu tiên](referral-code-example.png) dùng dữ liệu kiểm thử. Mã trong ảnh không dùng được trên Trip.
+Triển khai API và migration theo `game-platform-api/docs/lifepages-rewards.md` trước khi phát hành ứng dụng. Trong Admin → Daily Stars, bật chương trình cho đúng mã GAME_CODE. Mặc định LifePages dùng com.LifePagesMNG.LifePages. Star và mã giới thiệu thuộc từng cặp tài khoản và app. Coin dùng trong Shop được lưu riêng trên thiết bị. Đánh giá Google Play là tùy chọn và không nhận thưởng.
+
+Ảnh [More](more-header.png), [mã giới thiệu sau lần điểm danh đầu tiên](referral-code-example.png) và [tiến độ sau khi nhập mã](referral-progress.png) dùng dữ liệu kiểm thử. Mã trong ảnh không dùng được trên Trip. Nếu server vẫn dùng phiên bản cũ, ứng dụng tiếp tục áp dụng điều kiện nhập mã trước khi điểm danh.
 
 Bản debug dùng ID quảng cáo thử nghiệm của Google. Với bản phát hành, đặt App ID thật trong `android/app/src/main/AndroidManifest.xml` hoặc `ios/Runner/Info.plist` và giá trị tương ứng trong `lib/core/constants/ad_constants.dart`. Truyền mã đơn vị quảng cáo thưởng của đúng nền tảng qua `--dart-define=ANDROID_REWARDED_ID=...` hoặc `--dart-define=IOS_REWARDED_ID=...`. Khi chưa cấu hình, bản phát hành ẩn nút xem video. Kiểm tra cấu hình quyền riêng tư và sự đồng ý quảng cáo trước khi cung cấp quảng cáo thật.
 
